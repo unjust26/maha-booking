@@ -163,6 +163,20 @@ const schema = defineSchema({
     .index("by_tournament", ["tournamentId"])
     .index("by_round", ["tournamentId", "round"]),
 
+  // Member tournament achievements (admin-awarded)
+  memberAchievements: defineTable({
+    userId: v.id("users"),
+    tournamentId: v.optional(v.id("tournaments")),
+    tournamentTitle: v.string(),
+    tournamentDate: v.string(),
+    placement: v.number(), // 1 = champion, 2 = runner-up, 3 = third, etc.
+    prizeWon: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    awardedAt: v.string(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_tournament", ["tournamentId"]),
+
   // Promotions
   promotions: defineTable({
     title: v.string(),

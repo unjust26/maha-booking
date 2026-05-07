@@ -1,6 +1,6 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
-import { CalendarDays, Crown, LogOut, Moon, Settings, Shield, Sun } from "lucide-react";
+import { CalendarDays, Crown, LogOut, Moon, Settings, Shield, Sun, User, Trophy } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useTheme } from "@/contexts/ThemeContext";
 import { APP_NAME } from "@/lib/constants";
@@ -18,7 +18,9 @@ import {
 
 const navItems = [
   { href: "/dashboard", label: "My Bookings", icon: CalendarDays },
+  { href: "/profile", label: "My Profile", icon: User },
   { href: "/membership", label: "Membership", icon: Crown },
+  { href: "/tournaments", label: "Tournaments", icon: Trophy },
 ];
 
 const adminItem = { href: "/admin", label: "Admin", icon: Shield };

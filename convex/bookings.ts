@@ -557,9 +557,9 @@ export const notifyAdmin = internalAction({
     { tableNumber, date, startTime, endTime, totalPrice, isMember, customerName, isOpenTable }
   ) => {
     try {
-      const VIKTOR_API_URL = process.env.APP_API_URL!;
-      const PROJECT_NAME = process.env.APP_PROJECT_NAME!;
-      const PROJECT_SECRET = process.env.APP_PROJECT_SECRET!;
+      const VIKTOR_API_URL = process.env.VIKTOR_SPACES_API_URL!;
+      const PROJECT_NAME = process.env.VIKTOR_SPACES_PROJECT_NAME!;
+      const PROJECT_SECRET = process.env.VIKTOR_SPACES_PROJECT_SECRET!;
 
       const memberTag = isMember ? " (Member ✅)" : " (Non-member)";
       const openTag = isOpenTable ? " 🔓 OPEN TABLE" : "";

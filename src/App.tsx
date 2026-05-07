@@ -26,6 +26,7 @@ const MenuPage = lazy(() => import("./pages/MenuPage"));
 const TournamentsPage = lazy(() => import("./pages/TournamentsPage"));
 const PromotionsPage = lazy(() => import("./pages/PromotionsPage"));
 const TestimonialsPage = lazy(() => import("./pages/TestimonialsPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 
 function App() {
   return (
@@ -56,6 +57,7 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>

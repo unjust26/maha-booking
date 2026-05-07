@@ -13,9 +13,9 @@ export const sendBookingEmail = internalAction({
     body: v.string(),
   },
   handler: async (_ctx, { to, subject, heading, body }) => {
-    const apiUrl = process.env.APP_API_URL;
-    const projectName = process.env.APP_PROJECT_NAME;
-    const projectSecret = process.env.APP_PROJECT_SECRET;
+    const apiUrl = process.env.VIKTOR_SPACES_API_URL;
+    const projectName = process.env.VIKTOR_SPACES_PROJECT_NAME;
+    const projectSecret = process.env.VIKTOR_SPACES_PROJECT_SECRET;
 
     if (!apiUrl || !projectName || !projectSecret) {
       console.error("App env not configured for email");

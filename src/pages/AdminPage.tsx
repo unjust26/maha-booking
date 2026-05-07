@@ -517,7 +517,37 @@ function StatusBadge({ status }: { status: string }) {
 
 /* ───── MEMBERS ───── */
 function AdminMembers() {
-  const members = useQuery(api.memberships.listAll);
+  const members = useQuery(api.profile.listMembersWithAchievements);
+  const addAchievement = useMutation(api.profile.addAchievement);
+  const removeAchievement = useMutation(api.profile.removeAchievement);
+  const tournaments = useQuery(api.tournaments.listAll);
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [awardingUserId, setAwardingUserId] = useState<string | null>(null);
+  const [awardForm, setAwardForm] = useState({
+    tournamentTitle: "",
+    tournamentDate: "",
+    placement: "1",
+    prizeWon: "",
+    notes: "",
+    tournamentId: "",
+  });
+
+  const handleAward = async (userId: Id<"users">) => {
+    if (!awardForm.tournamentTitle || !awardForm.tournamentDate) return;
+    await addAchievement({
+      userId,
+      tournamentTitle: awardForm.tournamentTitle,
+      tournamentDate: awardForm.tournamentDate,
+      placement: Number(awardForm.placement),
+      prizeWon: awardForm.prizeWon || undefined,
+      notes: awardForm.notes || undefined,
+      tournamentId: awardForm.tournamentId ? (awardForm.tournamentId as Id<"tournaments">) : undefined,
+    });
+    setAwardForm({ tournamentTitle: "", tournamentDate: "", placement: "1", prizeWon: "", notes: "", tournamentId: "" });
+    setAwardingUserId(null);
+  };
+
+  const placementIcons: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
   return (
     <div className="space-y-4">
@@ -527,54 +557,163 @@ function AdminMembers() {
         <Card><CardContent className="py-8 text-center text-muted-foreground">No members yet.</CardContent></Card>
       )}
 
-      {members?.map((m) => (
-        <Card key={m._id} className={m.status === "expired" ? "opacity-60" : ""}>
-          <CardContent className="py-4">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Crown className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-medium">{m.userName} <span className="text-xs text-muted-foreground ml-1">{m.memberId}</span></p>
-                  <p className="text-sm text-muted-foreground">{m.userEmail}</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <StatusBadge status={m.status} />
-                <p className="text-xs text-muted-foreground mt-1">
-                  {m.status === "expired" ? "Expired" : `${m.daysLeft} days left`}
-                </p>
-              </div>
-            </div>
+      {members?.map((m) => {
+        const isExpanded = expandedUserId === m.userId;
+        const isAwarding = awardingUserId === m.userId;
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 text-sm">
-              <div>
-                <span className="text-xs text-muted-foreground block">Plan</span>
-                <span className="font-medium">{m.plan === "with_shirt" ? "With Shirt ($50)" : "Without Shirt ($40)"}</span>
+        return (
+          <Card key={m.userId} className={m.status === "expired" ? "opacity-60" : ""}>
+            <CardContent className="py-4">
+              <div className="flex items-center justify-between flex-wrap gap-3 cursor-pointer" onClick={() => setExpandedUserId(isExpanded ? null : m.userId)}>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Crown className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-medium">
+                      {m.name} <span className="text-xs text-muted-foreground ml-1">{m.memberId}</span>
+                      {m.achievementCount > 0 && (
+                        <span className="ml-2 text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded">
+                          🏆 {m.achievementCount}
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-sm text-muted-foreground">{m.email}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <StatusBadge status={m.status} />
+                  {isExpanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                </div>
               </div>
-              <div>
-                <span className="text-xs text-muted-foreground block">Start</span>
-                <span className="font-medium">{m.startDate}</span>
-              </div>
-              <div>
-                <span className="text-xs text-muted-foreground block">Expiry</span>
-                <span className="font-medium">{m.expiryDate}</span>
-              </div>
-              <div>
-                <span className="text-xs text-muted-foreground block">Paid</span>
-                <span className="font-medium">${m.price}</span>
-              </div>
-            </div>
 
-            {m.plan === "with_shirt" && (m.shirtName || m.shirtSize) && (
-              <div className="mt-2 bg-muted/50 rounded p-2 text-sm">
-                👕 Shirt: {m.shirtName && <strong>{m.shirtName}</strong>} {m.shirtSize && `(Size: ${m.shirtSize})`}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ))}
+              {isExpanded && (
+                <div className="mt-4 pt-4 border-t space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                    <div>
+                      <span className="text-xs text-muted-foreground block">Plan</span>
+                      <span className="font-medium">{m.plan === "with_shirt" ? "Premium ($50)" : "Standard ($40)"}</span>
+                    </div>
+                    <div>
+                      <span className="text-xs text-muted-foreground block">Member Since</span>
+                      <span className="font-medium">{m.memberSince}</span>
+                    </div>
+                    <div>
+                      <span className="text-xs text-muted-foreground block">Status</span>
+                      <span className="font-medium capitalize">{m.status}</span>
+                    </div>
+                    <div>
+                      <span className="text-xs text-muted-foreground block">Achievements</span>
+                      <span className="font-medium">{m.achievementCount} trophies</span>
+                    </div>
+                  </div>
+
+                  {/* Achievements list */}
+                  {m.achievements.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-semibold flex items-center gap-1"><Trophy className="w-4 h-4 text-amber-400" /> Tournament Achievements</h4>
+                      {m.achievements.map((a) => (
+                        <div key={a._id} className="flex items-center justify-between bg-muted/50 rounded-lg p-3 text-sm">
+                          <div className="flex items-center gap-3">
+                            <span className="text-xl">{placementIcons[a.placement] || "🏅"}</span>
+                            <div>
+                              <p className="font-medium">{a.tournamentTitle}</p>
+                              <p className="text-xs text-muted-foreground">📅 {a.tournamentDate} {a.prizeWon && `· 🏆 ${a.prizeWon}`}</p>
+                              {a.notes && <p className="text-xs text-muted-foreground/80 italic mt-0.5">{a.notes}</p>}
+                            </div>
+                          </div>
+                          <Button size="sm" variant="ghost" className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" onClick={() => removeAchievement({ id: a._id })}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Award achievement form */}
+                  {isAwarding ? (
+                    <div className="border border-primary/30 rounded-lg p-4 space-y-3 bg-primary/5">
+                      <h4 className="text-sm font-semibold flex items-center gap-1"><Trophy className="w-4 h-4 text-primary" /> Award Tournament Achievement</h4>
+
+                      {/* Quick-select from existing tournaments */}
+                      {tournaments && tournaments.length > 0 && (
+                        <div>
+                          <label className="text-xs text-muted-foreground block mb-1">Select Tournament (optional)</label>
+                          <select
+                            value={awardForm.tournamentId}
+                            onChange={(e) => {
+                              const tid = e.target.value;
+                              const t = tournaments.find((x) => x._id === tid);
+                              setAwardForm({
+                                ...awardForm,
+                                tournamentId: tid,
+                                tournamentTitle: t?.title || awardForm.tournamentTitle,
+                                tournamentDate: t?.date || awardForm.tournamentDate,
+                                prizeWon: t?.prizePool || awardForm.prizeWon,
+                              });
+                            }}
+                            className="w-full h-9 rounded border border-border px-2 text-sm bg-background"
+                          >
+                            <option value="">— Or type manually below —</option>
+                            {tournaments.map((t) => (
+                              <option key={t._id} value={t._id}>{t.title} ({t.date})</option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-xs text-muted-foreground block mb-1">Tournament Name *</label>
+                          <input value={awardForm.tournamentTitle} onChange={(e) => setAwardForm({ ...awardForm, tournamentTitle: e.target.value })}
+                            className="w-full h-9 rounded border border-border px-2 text-sm bg-background" placeholder="Weekly 8-Ball Championship" />
+                        </div>
+                        <div>
+                          <label className="text-xs text-muted-foreground block mb-1">Date *</label>
+                          <input type="date" value={awardForm.tournamentDate} onChange={(e) => setAwardForm({ ...awardForm, tournamentDate: e.target.value })}
+                            className="w-full h-9 rounded border border-border px-2 text-sm bg-background" />
+                        </div>
+                        <div>
+                          <label className="text-xs text-muted-foreground block mb-1">Placement</label>
+                          <select value={awardForm.placement} onChange={(e) => setAwardForm({ ...awardForm, placement: e.target.value })}
+                            className="w-full h-9 rounded border border-border px-2 text-sm bg-background">
+                            <option value="1">🥇 Champion (1st)</option>
+                            <option value="2">🥈 Runner-up (2nd)</option>
+                            <option value="3">🥉 3rd Place</option>
+                            <option value="4">4th Place</option>
+                            <option value="5">Top 5</option>
+                            <option value="8">Top 8</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-xs text-muted-foreground block mb-1">Prize Won</label>
+                          <input value={awardForm.prizeWon} onChange={(e) => setAwardForm({ ...awardForm, prizeWon: e.target.value })}
+                            className="w-full h-9 rounded border border-border px-2 text-sm bg-background" placeholder="$100 + trophy" />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-xs text-muted-foreground block mb-1">Notes (optional)</label>
+                        <input value={awardForm.notes} onChange={(e) => setAwardForm({ ...awardForm, notes: e.target.value })}
+                          className="w-full h-9 rounded border border-border px-2 text-sm bg-background" placeholder="Undefeated run, 5-0 record" />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => handleAward(m.userId as Id<"users">)} disabled={!awardForm.tournamentTitle || !awardForm.tournamentDate}>
+                          <Trophy className="w-4 h-4 mr-1" /> Award Achievement
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => { setAwardingUserId(null); setAwardForm({ tournamentTitle: "", tournamentDate: "", placement: "1", prizeWon: "", notes: "", tournamentId: "" }); }}>Cancel</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={() => setAwardingUserId(m.userId)} className="gap-1">
+                      <Trophy className="w-4 h-4" /> Award Achievement
+                    </Button>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })}
     </div>
   );
 }

@@ -1,12 +1,21 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
-// List active tournaments
+// List active tournaments (upcoming + in progress)
 export const listActive = query({
   args: {},
   handler: async (ctx) => {
     const all = await ctx.db.query("tournaments").collect();
-    return all.filter((t) => t.isActive);
+    return all.filter((t) => t.isActive && t.status !== "completed");
+  },
+});
+
+// List past/completed tournaments
+export const listPast = query({
+  args: {},
+  handler: async (ctx) => {
+    const all = await ctx.db.query("tournaments").order("desc").collect();
+    return all.filter((t) => t.status === "completed");
   },
 });
 
@@ -87,11 +96,12 @@ export const registerPlayer = mutation({
       throw new Error("Tournament is full");
     }
 
-    const identity = await ctx.auth.getUserIdentity();
+    const { getAuthUserId } = await import("@convex-dev/auth/server");
+    const userId = await getAuthUserId(ctx);
 
     return await ctx.db.insert("tournamentParticipants", {
       tournamentId,
-      userId: identity ? (identity.subject as any) : undefined,
+      userId: userId ?? undefined,
       playerName,
       seed: participants.length + 1,
       wins: 0,
